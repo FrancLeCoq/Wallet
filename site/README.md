@@ -1,0 +1,31 @@
+# Site « Le Coq Français »
+
+Site statique bilingue : fil d'actu en direct, 17 jeux, $FRANC, connexion du wallet, présentation.
+Pas d'installation ni de compilation : GitHub Pages sert ce dossier tel quel.
+
+## Changer quelque chose
+
+| Je veux… | Fichier |
+|---|---|
+| Ajouter Facebook, Instagram ou LinkedIn | `js/config.js`, bloc `reseaux` : coller l'adresse, l'icône apparaît |
+| Changer un lien d'achat ou un contrat | `js/config.js` |
+| Ajouter un jeu ou corriger ses règles | `js/jeux.js` + deux images dans `img/jeux/` |
+| Modifier l'histoire du projet | `nous.html` |
+| Modifier les mentions légales | `mentions.html` |
+| Changer les couleurs | début de `css/site.css` |
+
+Chaque texte existe deux fois, dans `<… lang="fr">` et `<… lang="en">` : modifier les deux.
+
+## Comment ça marche
+
+- **Actu** : `js/actu.js` lit la fonction Supabase `site-feed` (dépôt `supabase`). Une seule lecture à l'ouverture, puis toutes les 5 minutes si l'onglet est visible.
+- **Wallet** : `js/site.js` envoie l'adresse publique à `site-wallet`, puis note le résultat dans le navigateur (`flc_holder` et les autres clés lues par les jeux). Revérifié une fois par jour. Si la blockchain ne répond pas, le dernier statut est conservé.
+- **Même adresse obligatoire** : le site et les jeux doivent rester sur la même adresse (`franclecoq.github.io`), sinon les jeux ne voient plus le wallet connecté ici.
+- **Bouton wallet dans un jeu** : `../connect-wallet.html` revient sur `wallet.html` quand la partie a été lancée depuis le site. Depuis Telegram, rien ne change.
+- **Hot Wings** et le groupe 18+ n'apparaissent jamais dans le fil : la page affiche seulement un avertissement et un lien.
+
+## Essayer en local
+
+Depuis le dossier qui contient tous les dépôts : `python3 -m http.server 8123`, puis `http://127.0.0.1:8123/Wallet/site/`.
+
+Polices : Bangers, Fredoka et Nunito (licence OFL). TON Connect UI 2.4.4 (licence Apache 2.0).

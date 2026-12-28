@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-fr="Le Coq Français : l’actu en direct et 17 jeux gratuits" data-en="Le Coq Français: live news and 17 free games">Le Coq Français : l’actu en direct et 17 jeux gratuits</title>
+<meta name="description" content="Le monde, la France, la F1, la MotoGP et la crypto en direct, en français et en anglais. Et 17 jeux à jouer en ligne avec Francis.">
+<meta name="theme-color" content="#F2CBEB">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Le Coq Français : l’actu en direct et 17 jeux gratuits">
+<meta property="og:description" content="Le monde, la France, la F1, la MotoGP et la crypto en direct, en français et en anglais. Et 17 jeux à jouer en ligne avec Francis.">
+<meta property="og:image" content="https://franclecoq.github.io/Wallet/site/img/partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icone.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icone.png">
+<link rel="preload" href="fonts/bangers.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/config.js"></script>
+<script src="js/site.js"></script>
+</head>
+<body>
+<main id="contenu">
+<div class="actu">
+  <section class="panel fil">
+    <img class="perche" src="img/francis.webp" alt="" width="361" height="531">
+    <div class="neuf" id="neuf" hidden><button type="button" class="btn"></button></div>
+    <div class="fil-tete">
+      <h1 class="titre" id="titre-fil"><span lang="fr">Fil d’actu en direct</span><span lang="en">Live news feed</span></h1>
+      <p class="etat" id="etat" role="status"><i></i><span></span></p>
+    </div>
+    <nav class="puces" id="puces" data-label-fr="Rubriques" data-label-en="Sections"></nav>
+    <div id="avis-hot" class="stack vide" hidden>
+      <h2><span lang="fr">Une rubrique réservée aux adultes</span><span lang="en">A section for adults only</span></h2>
+      <p lang="fr">Hot Wings se lit seulement sur Telegram. En ouvrant ce lien, tu confirmes avoir 18 ans ou plus.</p>
+    <p lang="en">Hot Wings is only available on Telegram. By opening this link, you confirm that you are 18 or older.</p>
+      <p><a class="btn" id="lien-hot" target="_blank" rel="noopener nofollow"><span lang="fr">J’ai 18 ans, ouvrir sur Telegram</span><span lang="en">I am 18, open on Telegram</span></a></p>
+    </div>
+    <div id="fil"></div>
+    <p class="vide lead" id="vide"></p>
+    <p class="plus" id="plus" hidden><button type="button" class="btn clair"><span lang="fr">Voir plus d’actus</span><span lang="en">Show more news</span></button></p>
+  </section>
+  <aside class="rail">
+    <section class="panel">
+      <h2><span lang="fr">À jouer aujourd’hui</span><span lang="en">Play today</span></h2>
+      <div id="rail-jeux"></div>
+      <p style="margin-top:10px"><a href="jeux.html"><b><span lang="fr">Voir les 17 jeux</span><span lang="en">See all 17 games</span></b></a></p>
+    </section>
+    <section class="panel franc">
+      <img src="img/piece.webp" alt="" width="201" height="300">
+      <h2>$FRANC</h2>
+      <p lang="fr">Un seul $FRANC débloque tous les jeux.</p>
+    <p lang="en">A single $FRANC unlocks every game.</p>
+      <a class="btn or" href="franc.html"><span lang="fr">Où l’acheter</span><span lang="en">Where to buy it</span></a>
+    </section>
+  </aside>
+</div>
+</main>
+<script src="js/jeux.js"></script>
+<script src="js/actu.js"></script>
+<script>monterPage('actu'); document.getElementById('lien-hot').href = CONFIG.hotWings; demarrerActu()</script>
+<noscript><p style="padding:20px">Ce site a besoin de JavaScript. / This site needs JavaScript. <a href="https://t.me/LeCoqFrancis">Telegram</a></p></noscript>
+</body>
+</html>
