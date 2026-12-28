@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://franclecoq.github.io/Wallet/site/sitemap.xml
