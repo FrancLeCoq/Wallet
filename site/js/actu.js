@@ -69,7 +69,7 @@ function ligne(item) {
     const pied = document.createElement('div'); pied.className = 'pied-actu'
     if (item.media) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'voir'
-      b.textContent = item.rubrique === 'francis' ? dit('Voir la photo ou la vidéo', 'See the photo or video') : dit('Voir la photo', 'See the photo')
+      b.textContent = item.media === 'video' ? dit('Voir la vidéo', 'Watch the video') : dit('Voir la photo', 'See the photo')
       b.addEventListener('click', () => { b.remove(); pied.before(telegram(item.id)) })
       pied.append(b)
     }
