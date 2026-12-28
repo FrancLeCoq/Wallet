@@ -25,7 +25,9 @@ function demarrerJeu() {
   if (!jeu) return location.replace('jeux.html')
   const id = (x) => document.getElementById(x), url = lienJeu(jeu)
   const titre = document.querySelector('title')
-  titre.dataset.fr = `${jeu.fr.nom} | Le Coq Français`; titre.dataset.en = `${jeu.en.nom} | Le Coq Français`; appliquerLangue()
+  titre.dataset.fr = `${jeu.fr.nom} : jeu gratuit en ligne | Le Coq Français`; titre.dataset.en = `${jeu.en.nom}: free online game | Le Coq Français`
+  const resume = document.querySelector('meta[name=description]')
+  resume.dataset.fr = `${jeu.fr.accroche} Jeu gratuit dans le navigateur, sans inscription.`; resume.dataset.en = `${jeu.en.accroche} Free browser game, no sign-up.`; appliquerLangue()
 
   id('jeu').classList.toggle('large', !!jeu.paysage)
   id('nom').innerHTML = nomJeu(jeu)
@@ -49,6 +51,7 @@ function demarrerJeu() {
     preparerJeux()
     // Sur telephone, le jeu prend tout l'ecran ; le bouton retour ramene ici.
     if (surTelephone()) { location.href = url; return }
+    if (typeof Coq !== 'undefined') Coq.pause(true)
     cadre = document.createElement('iframe')
     cadre.src = url; cadre.title = jeu[langue].nom; cadre.allow = 'fullscreen; autoplay; clipboard-write'
     id('scene').replaceChildren(cadre); id('scene').scrollIntoView({ block: 'center' }); id('plein').hidden = !document.fullscreenEnabled
@@ -113,19 +116,42 @@ function demarrerWallet() {
     montrer()
   }
 
-  // Phantom et Solflare s'installent dans le navigateur : on ne lit que l'adresse publique.
-  const SOLANA = {
-    phantom: { nom: 'Phantom', acces: () => window.phantom?.solana, site: 'https://phantom.com/download' },
-    solflare: { nom: 'Solflare', acces: () => window.solflare, site: 'https://www.solflare.com/download/' },
+  // Wallets Solana de ce navigateur. Les extensions s'annoncent toutes seules (norme Wallet Standard) ;
+  // on ne lit que l'adresse publique, sans demander de signature.
+  const trouves = new Map()
+  const ajouter = (nom, icone, connecter) => { if (!trouves.has(nom)) { trouves.set(nom, { icone, connecter }); dessinerSolana() } }
+  const norme = Object.freeze({ register: (...liste) => {
+    for (const w of liste) {
+      const c = w?.features?.['standard:connect']
+      if (c && w.chains?.some((x) => String(x).startsWith('solana:'))) ajouter(String(w.name), w.icon, async () => { const r = await c.connect(); return (r?.accounts || w.accounts)[0]?.address })
+    }
+    return () => {}
+  } })
+  function dessinerSolana() {
+    const zone = id('solana'); zone.replaceChildren()
+    for (const [nom, w] of trouves) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'
+      if (/^data:image\//.test(w.icone || '')) { const im = new Image(24, 24); im.src = w.icone; im.alt = ''; b.append(im) }
+      b.append(nom)
+      b.addEventListener('click', async () => {
+        try { const a = await w.connecter(); if (a) await verifier(String(a)) } catch { dire(t('Connexion annulée.', 'Connection cancelled.'), true) }
+      })
+      zone.append(b)
+    }
+    id('solana-aucun').hidden = trouves.size > 0
   }
-  document.querySelectorAll('[data-wallet]').forEach((b) => b.addEventListener('click', async () => {
-    const w = SOLANA[b.dataset.wallet], p = w.acces()
-    if (!p) return dire(t(`${w.nom} n’est pas installé dans ce navigateur. <a href="${w.site}" target="_blank" rel="noopener">L’installer</a>, ou colle ton adresse ci-dessous.`, `${w.nom} is not installed in this browser. <a href="${w.site}" target="_blank" rel="noopener">Install it</a>, or paste your address below.`), true)
-    try {
-      const r = await p.connect(), cle = r?.publicKey || p.publicKey
-      if (cle) await verifier(cle.toString())
-    } catch { dire(t('Connexion annulée.', 'Connection cancelled.'), true) }
-  }))
+  const direct = (p) => async () => { const r = await p.connect(); return (r?.publicKey || p.publicKey)?.toString() }
+  function chercherSolana() {
+    addEventListener('wallet-standard:register-wallet', (e) => { try { e.detail(norme) } catch { /* extension mal faite */ } })
+    dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: norme }))
+    // Versions plus anciennes, qui ne s'annoncent pas.
+    setTimeout(() => {
+      if (window.phantom?.solana) ajouter('Phantom', null, direct(window.phantom.solana))
+      if (window.solflare?.isSolflare) ajouter('Solflare', null, direct(window.solflare))
+    }, 400)
+    dessinerSolana()
+  }
+  id('ouvrir-phantom').href = `https://phantom.app/ul/browse/${encodeURIComponent(location.href.split(/[?#]/)[0])}?ref=${encodeURIComponent(location.origin)}`
 
   // TON Connect pese 420 Ko : charge seulement si on le demande.
   let ton = null
@@ -134,7 +160,7 @@ function demarrerWallet() {
     try {
       if (!ton) {
         await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'js/tonconnect-ui.min.js'; s.onload = ok; s.onerror = ko; document.head.append(s) })
-        ton = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: CONFIG.tonManifest, language: 'en' })
+        ton = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: CONFIG.tonManifest, language: 'en', uiPreferences: { theme: 'LIGHT' } })
         ton.onStatusChange((w) => { if (w?.account?.address) verifier(TON_CONNECT_UI.toUserFriendlyAddress(w.account.address)) })
       }
       const w = await ton.connectionRestored.then(() => ton.wallet)
@@ -156,5 +182,6 @@ function demarrerWallet() {
     try { if (ton?.connected) await ton.disconnect(); await window.phantom?.solana?.disconnect?.() } catch { /* deja deconnecte */ }
   })
   document.addEventListener('langue', montrer)
+  chercherSolana()
   montrer()
 }

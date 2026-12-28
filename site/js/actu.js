@@ -3,7 +3,8 @@
 //  relus noeud par noeud : seuls le gras, l'italique et les liens
 //  https passent, tout le reste devient du texte simple.
 // ================================================================
-const PAR_PAGE = 20, PERIODE = 5 * 60000
+const PAR_PAGE = 20, PERIODE = 5 * 60000, DUREE = 48 * 3600000   // le site garde 48 h, la suite est sur Telegram
+const recent = (i) => Date.parse(i.le) > Date.now() - DUREE
 const fil = { items: memoire.json('site_fil') || [], attente: [], vus: PAR_PAGE, rubrique: 'tout', maj: 0, panne: false, essai: false }
 const $ = (id) => document.getElementById(id)
 
@@ -36,7 +37,8 @@ function decouper(texte) {
     const i = l.findIndex((x) => /^🚨/u.test(x.trim()))
     if (i >= 0) { titre = nu(l.splice(i, 1)[0]); if (edition) l.splice(0, i); break }
   }
-  if (!titre && lignes.length) titre = nu(lignes[0].shift())
+  // Un post tout simple n'a pas de titre : son texte reste un texte.
+  if (!titre && lignes.length && !(lignes.length === 1 && lignes[0].length === 1 && lignes[0][0].length > 90)) titre = nu(lignes[0].shift())
   return { edition, titre: titre.replace(/^🚨\s*/u, ''), corps: lignes.filter((l) => l.join('').trim()) }
 }
 
@@ -56,27 +58,62 @@ function ligne(item) {
   const bloc = document.createElement('div'); bloc.className = 'corps'
   const rub = document.createElement('span'); rub.className = 'rub'; rub.textContent = r[langue]
   if (edition) { const e = document.createElement('em'); e.textContent = ' · ' + edition; rub.append(e) }
-  const h = document.createElement('h3'); h.textContent = titre
-  bloc.append(rub, h)
+  bloc.append(rub)
+  if (titre) { const h = document.createElement('h3'); h.textContent = titre; bloc.append(h) }
   for (const lignes of corps) {
     const p = document.createElement('p')
     lignes.forEach((l, i) => { if (i) p.append(document.createElement('br')); p.append(nettoyer(l)) })
     bloc.append(p)
   }
   if (/^https:\/\/t\.me\//.test(item.lien)) {
+    const pied = document.createElement('div'); pied.className = 'pied-actu'
+    if (item.media) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'voir'
+      b.textContent = item.rubrique === 'francis' ? dit('Voir la photo ou la vidéo', 'See the photo or video') : dit('Voir la photo', 'See the photo')
+      b.addEventListener('click', () => { b.remove(); pied.before(telegram(item.id)) })
+      pied.append(b)
+    }
     const a = document.createElement('a'); a.className = 'src'; a.href = item.lien; a.target = '_blank'; a.rel = 'noopener'
-    a.textContent = dit('Réagir sur Telegram', 'React on Telegram'); bloc.append(a)
+    a.textContent = item.rubrique === 'hot' ? dit('Voir sur Telegram', 'See on Telegram') : dit('Réagir sur Telegram', 'React on Telegram')
+    pied.append(a); bloc.append(pied)
   }
   li.append(quand, bloc)
   return li
 }
 
+// Photo ou video : le message de Telegram, affiche par Telegram (rien n'est copie ici).
+// Charge seulement au clic. La fenetre annonce sa hauteur par un message.
+const GROUPE = CONFIG.reseaux.telegram.split('/').pop()
+function telegram(id) {
+  const f = document.createElement('iframe')
+  f.className = 'tg-post'; f.title = dit('Message Telegram', 'Telegram post'); f.src = `https://t.me/${GROUPE}/${id}?embed=1&userpic=false`
+  f.allow = 'fullscreen; autoplay'
+  return f
+}
+addEventListener('message', (e) => {
+  if (e.origin !== 'https://t.me') return
+  const f = [...document.querySelectorAll('.tg-post')].find((x) => x.contentWindow === e.source)
+  let d; try { d = JSON.parse(e.data) } catch { return }
+  if (f && d?.event === 'resize' && d.height > 40) f.style.height = Math.min(2000, Math.ceil(d.height)) + 'px'
+})
+
+/* ---------- Hot Wings : apres confirmation de l'age, les textes et l'entree du groupe prive ---------- */
+const hot = { ok: false, items: null }
+async function ouvrirHot() {
+  hot.ok = true; afficher()
+  try {
+    const rep = await fetch(CONFIG.api + '/site-feed?hot=1')
+    hot.items = rep.ok ? (await rep.json()).items.filter(recent) : []
+  } catch { hot.items = [] }
+  if (fil.rubrique === 'hot') afficher()
+}
+
 function afficher() {
-  const r = fil.rubrique, zone = $('fil'), choisis = fil.items.filter((i) => RUBRIQUES[i.rubrique] && (r === 'tout' || i.rubrique === r))
+  const r = fil.rubrique, zone = $('fil'), chaud = r === 'hot'
+  const choisis = chaud ? (hot.ok && hot.items) || [] : fil.items.filter((i) => RUBRIQUES[i.rubrique] && i.rubrique !== 'hot' && recent(i) && (r === 'tout' || i.rubrique === r))
   document.querySelectorAll('[class*="rub-"]').forEach((a) => { a.classList.contains('rub-' + r) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current') })
   $('titre-fil').innerHTML = r === 'tout' ? t('Fil d’actu en direct', 'Live news feed') : t(RUBRIQUES[r].fr, RUBRIQUES[r].en)
-  $('avis-hot').hidden = r !== 'hot'
-  zone.hidden = $('etat').hidden = r === 'hot'
+  $('avis-hot').hidden = !chaud || hot.ok; $('entree-hot').hidden = !chaud || !hot.ok; $('etat').hidden = chaud
   zone.replaceChildren()
   let jour = '', liste
   for (const item of choisis.slice(0, fil.vus)) {
@@ -89,12 +126,13 @@ function afficher() {
     }
     liste.append(ligne(item))
   }
-  $('plus').hidden = r === 'hot' || choisis.length <= fil.vus
-  $('vide').hidden = r === 'hot' || !!choisis.length
+  $('plus').hidden = choisis.length <= fil.vus
+  $('fin').hidden = !$('plus').hidden || !choisis.length || chaud
+  $('vide').hidden = !!choisis.length || chaud
   $('vide').innerHTML = fil.panne
     ? t(`Le fil ne répond pas pour l’instant. Les mêmes actus sont sur <a href="${CONFIG.reseaux.telegram}">Telegram</a>.`, `The feed is not responding right now. The same news is on <a href="${CONFIG.reseaux.telegram}">Telegram</a>.`)
     : !fil.essai ? t('Chargement des actus…', 'Loading the news…')
-    : t('Aucune actu dans cette rubrique ces 7 derniers jours.', 'No news in this section over the last 7 days.')
+    : t(`Aucune actu dans cette rubrique ces dernières 48 h. Les précédentes sont sur <a href="${CONFIG.reseaux.telegram}" target="_blank" rel="noopener">Telegram</a>.`, `No news in this section over the last 48 hours. Earlier stories are on <a href="${CONFIG.reseaux.telegram}" target="_blank" rel="noopener">Telegram</a>.`)
   dire()
 }
 function dire() {
@@ -108,8 +146,8 @@ function dire() {
 }
 
 function fusionner(nouveaux) {
-  const ids = new Set(nouveaux.map((i) => i.id)), limite = Date.now() - 7 * 86400000
-  fil.items = nouveaux.concat(fil.items.filter((i) => !ids.has(i.id) && Date.parse(i.le) > limite)).sort((a, b) => (a.le < b.le ? 1 : -1))
+  const ids = new Set(nouveaux.map((i) => i.id))
+  fil.items = nouveaux.concat(fil.items.filter((i) => !ids.has(i.id))).filter(recent).sort((a, b) => (a.le < b.le ? 1 : -1))
   memoire.ecrire('site_fil', JSON.stringify(fil.items))
 }
 async function charger(suite) {
@@ -145,6 +183,7 @@ function demarrerActu() {
   document.addEventListener('langue', afficher)
   $('plus').firstElementChild.addEventListener('click', () => { fil.vus += PAR_PAGE; afficher() })
   $('neuf').firstElementChild.addEventListener('click', montrerNouvelles)
+  $('majeur').addEventListener('click', ouvrirHot)
   lireAdresse()
   charger(false)
   const relancer = () => { if (!document.hidden && Date.now() - fil.maj > PERIODE - 5000) charger(!fil.panne && fil.items.length > 0) }

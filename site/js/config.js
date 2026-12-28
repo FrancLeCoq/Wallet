@@ -4,15 +4,17 @@
 const CONFIG = {
   // Colle ici l'adresse de chaque page. Une icone sans adresse reste cachee.
   reseaux: {
-    facebook: '',
+    facebook: 'https://www.facebook.com/franclecoq',
     x: 'https://x.com/FrancLeCoq',
-    instagram: '',
-    linkedin: '',
+    instagram: 'https://www.instagram.com/franclecoq/',
+    tiktok: 'https://www.tiktok.com/@franclecoq',
+    threads: 'https://www.threads.com/@franclecoq',
     telegram: 'https://t.me/LeCoqFrancis',
   },
 
   bot: 'https://t.me/FrancisLeCoqBot',
-  hotWings: 'https://t.me/LeCoqFrancis/1488',
+  // Groupe prive 18+ : le bot demande l'age avant de laisser entrer.
+  groupePrive: 'https://t.me/FrancisLeCoqBot?start=spicy',
 
   solana: {
     contrat: 'AacckLUizxHFpSGdcN9ppEfv2UCbdqZspEhHeR8Gpump',
