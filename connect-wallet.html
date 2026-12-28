@@ -497,9 +497,9 @@ function goBack(){if(tg)tg.close();else window.location.href=GAME_URL;}
 /* ═══════════ INIT ═══════════ */
 window.addEventListener('load',()=>{
   if(!tg?.initData){
-  // Partie lancee depuis le site web (site/) : on ouvre sa page wallet, meme si le jeu est integre dans une page.
+  // Partie lancee depuis le site web (depot franclecoq.github.io) : on ouvre sa page wallet, meme si le jeu est integre dans une page.
   let site=false;try{site=sessionStorage.getItem('site_web')==='1';}catch(e){}
-  if(site){window.top.location.replace(new URL('site/wallet.html',window.location.href).href);return;}
+  if(site){window.top.location.replace(new URL('/wallet.html',window.location.href).href);return;}
   window.location.replace(MINIAPP);return;}
   tg.ready();tg.expand();
   applyLang();
